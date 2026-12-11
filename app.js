@@ -3,6 +3,11 @@
   const THEME_KEY = "hpgd3203_theme";
   const LETTERS = ["A", "B", "C", "D"];
 
+  const MODE_CAPTIONS = {
+    exam: "Timed exam conditions. Answers and explanations appear after submission.",
+    practice: "Instant feedback and explanations shown right after each selection.",
+  };
+
   // DOM References
   const el = {
     startView: document.getElementById("startView"),
@@ -22,7 +27,8 @@
     resumeSummary: document.getElementById("resumeSummary"),
     btnResumeExam: document.getElementById("btnResumeExam"),
     btnDiscardSaved: document.getElementById("btnDiscardSaved"),
-    modeCards: document.querySelectorAll(".mode-card"),
+    segments: document.querySelectorAll(".segment"),
+    modeCaption: document.getElementById("modeCaption"),
     durationSelect: document.getElementById("durationSelect"),
     chkShuffleQuestions: document.getElementById("chkShuffleQuestions"),
     chkShuffleOptions: document.getElementById("chkShuffleOptions"),
@@ -45,8 +51,13 @@
     btnPrev: document.getElementById("btnPrev"),
     btnNext: document.getElementById("btnNext"),
 
+    btnMobilePrev: document.getElementById("btnMobilePrev"),
+    btnMobileNext: document.getElementById("btnMobileNext"),
+    mobileNextLabel: document.getElementById("mobileNextLabel"),
     btnMobileNavToggle: document.getElementById("btnMobileNavToggle"),
     mobileAnsweredCount: document.getElementById("mobileAnsweredCount"),
+    navSheetBackdrop: document.getElementById("navSheetBackdrop"),
+    btnCloseNavSheet: document.getElementById("btnCloseNavSheet"),
     navigatorPanel: document.getElementById("navigatorPanel"),
     navAnsweredSummary: document.getElementById("navAnsweredSummary"),
     navigatorGrid: document.getElementById("navigatorGrid"),
@@ -120,9 +131,7 @@
     if (!state || state.submitted) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {
-      // Ignore storage quota errors
-    }
+    } catch (_) {}
   }
 
   function clearSavedState() {
@@ -158,8 +167,22 @@
     localStorage.setItem(THEME_KEY, next);
   }
 
+  // ==================== Mobile Navigator Sheet ====================
+  function openNavSheet() {
+    el.navigatorPanel.classList.add("mobile-open");
+    el.navSheetBackdrop.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeNavSheet() {
+    el.navigatorPanel.classList.remove("mobile-open");
+    el.navSheetBackdrop.classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
   // ==================== View Management ====================
   function showView(viewName) {
+    closeNavSheet();
     el.startView.classList.toggle("hidden", viewName !== "start");
     el.examView.classList.toggle("hidden", viewName !== "exam");
     el.resultsView.classList.toggle("hidden", viewName !== "results");
@@ -277,14 +300,14 @@
     const item = state.items[state.currentIndex];
     const isPractice = state.mode === "practice";
     const answeredCount = state.items.filter((i) => i.selectedIndex !== null).length;
+    const isFirst = state.currentIndex === 0;
+    const isLast = state.currentIndex === total - 1;
 
-    // Progress bar & header metadata
     el.topProgressFill.style.width = `${(answeredCount / total) * 100}%`;
     el.qCounter.textContent = `Question ${state.currentIndex + 1} of ${total}`;
-    el.qModePill.textContent = isPractice ? "Practice Mode" : "Exam Mode";
+    el.qModePill.textContent = isPractice ? "Practice" : "Exam";
     el.questionText.textContent = item.question;
 
-    // Flag button
     el.btnFlagQuestion.classList.toggle("flagged", item.flagged);
     el.flagBtnText.textContent = item.flagged ? "Flagged" : "Flag";
 
@@ -322,21 +345,24 @@
       el.practiceFeedback.classList.remove("hidden", "feedback-correct", "feedback-incorrect");
       el.practiceFeedback.classList.add(isCorrect ? "feedback-correct" : "feedback-incorrect");
       el.feedbackHeader.textContent = isCorrect
-        ? `Correct! (${LETTERS[item.correctIndex]})`
-        : `Incorrect — Correct Answer: ${LETTERS[item.correctIndex]}. ${item.options[item.correctIndex]}`;
+        ? `Correct · ${LETTERS[item.correctIndex]}`
+        : `Incorrect · Answer is ${LETTERS[item.correctIndex]}`;
       el.feedbackExplanation.textContent = item.explanation;
     } else {
       el.practiceFeedback.classList.add("hidden");
     }
 
-    // Footer controls
+    // Desktop & Mobile Navigation Controls
     el.btnClearSelection.disabled = item.selectedIndex === null;
-    el.btnPrev.disabled = state.currentIndex === 0;
+    el.btnPrev.disabled = isFirst;
+    el.btnMobilePrev.disabled = isFirst;
 
-    if (state.currentIndex === total - 1) {
-      el.btnNext.innerHTML = `Review &amp; Submit <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    if (isLast) {
+      el.btnNext.innerHTML = `Submit <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+      el.mobileNextLabel.textContent = "Submit";
     } else {
       el.btnNext.innerHTML = `Next <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`;
+      el.mobileNextLabel.textContent = "Next";
     }
 
     renderNavigator();
@@ -348,8 +374,8 @@
     const answeredCount = state.items.filter((i) => i.selectedIndex !== null).length;
     const isPractice = state.mode === "practice";
 
-    el.navAnsweredSummary.textContent = `${answeredCount} / ${total} answered`;
-    el.mobileAnsweredCount.textContent = `${answeredCount}/${total}`;
+    el.navAnsweredSummary.textContent = `${answeredCount} of ${total} answered`;
+    el.mobileAnsweredCount.textContent = `${answeredCount} / ${total}`;
 
     el.navigatorGrid.innerHTML = "";
     state.items.forEach((item, idx) => {
@@ -357,7 +383,7 @@
       btn.type = "button";
       btn.className = "nav-num";
       btn.textContent = idx + 1;
-      btn.title = `Go to Question ${idx + 1}`;
+      btn.title = `Question ${idx + 1}`;
 
       if (idx === state.currentIndex) {
         btn.classList.add("current");
@@ -376,10 +402,32 @@
         state.currentIndex = idx;
         saveState();
         renderExamQuestion();
-        el.navigatorPanel.classList.remove("mobile-open");
+        closeNavSheet();
+        window.scrollTo({ top: 0, behavior: "smooth" });
       });
       el.navigatorGrid.appendChild(btn);
     });
+  }
+
+  function goPrev() {
+    if (state && state.currentIndex > 0) {
+      state.currentIndex -= 1;
+      saveState();
+      renderExamQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function goNextOrSubmit() {
+    if (!state) return;
+    if (state.currentIndex < state.items.length - 1) {
+      state.currentIndex += 1;
+      saveState();
+      renderExamQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      openSubmitModal();
+    }
   }
 
   function selectOption(optionIdx) {
@@ -407,6 +455,7 @@
   // ==================== Submit & Results ====================
   function openSubmitModal() {
     if (!state) return;
+    closeNavSheet();
     const total = state.items.length;
     const answered = state.items.filter((i) => i.selectedIndex !== null).length;
     const unanswered = total - answered;
@@ -414,12 +463,12 @@
 
     el.submitModalBody.textContent =
       unanswered > 0
-        ? `You still have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. Are you sure you want to submit now?`
-        : "You have answered all questions. Ready to submit and view your score and explanations?";
+        ? `You have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. Submit anyway?`
+        : "All questions answered. Ready to view your score and explanations?";
 
     el.submitModalStats.innerHTML = `
       <div class="modal-stat"><strong>${answered}</strong><span>Answered</span></div>
-      <div class="modal-stat"><strong>${unanswered}</strong><span>Unanswered</span></div>
+      <div class="modal-stat"><strong>${unanswered}</strong><span>Skipped</span></div>
       <div class="modal-stat"><strong>${flagged}</strong><span>Flagged</span></div>
     `;
 
@@ -460,18 +509,16 @@
     const grade = getGrade(pct);
     const passed = pct >= 50;
 
-    // Header badge & subtitle
     el.resultsStatusBadge.textContent = autoTimeout
-      ? "Time Expired · Submitted"
+      ? "Time Up · Submitted"
       : passed
         ? "Passed"
-        : "Needs Improvement";
+        : "Needs Review";
     el.resultsStatusBadge.className = `results-badge ${passed ? "pass" : "fail"}`;
     el.resultsSubtitle.textContent = state.isRetrySubset
       ? `Focused Retry (${total} Question${total === 1 ? "" : "s"}) · ${EXAM_DATA.code}`
-      : `${EXAM_DATA.code} ${EXAM_DATA.title}`;
+      : `${EXAM_DATA.code} · Emerging Technologies in Teaching & Learning`;
 
-    // Score ring animation
     const circumference = 2 * Math.PI * 52;
     el.scoreRingFill.className = `score-ring-fill ${passed ? "pass" : "fail"}`;
     el.scoreRingFill.style.strokeDashoffset = circumference;
@@ -487,14 +534,12 @@
     el.resUnanswered.textContent = unanswered;
     el.resTime.textContent = formatTime(state.elapsedSec);
 
-    // Retry Incorrect button
     const missedCount = incorrect + unanswered;
     el.btnRetryIncorrect.classList.toggle("hidden", missedCount === 0);
     if (missedCount > 0) {
       el.btnRetryIncorrect.textContent = `Retry Missed (${missedCount})`;
     }
 
-    // Filter counts
     el.countAll.textContent = total;
     el.countIncorrect.textContent = missedCount;
     el.countCorrect.textContent = correct;
@@ -525,7 +570,7 @@
       });
 
     if (filtered.length === 0) {
-      el.reviewList.innerHTML = `<div class="empty-review">No questions match this filter.</div>`;
+      el.reviewList.innerHTML = `<div class="empty-review">No questions in this category.</div>`;
       return;
     }
 
@@ -535,10 +580,10 @@
       const isCorrect = item.selectedIndex === item.correctIndex;
 
       const card = document.createElement("article");
-      card.className = `review-item ${isUnanswered ? "rev-unanswered" : isCorrect ? "rev-correct" : "rev-incorrect"}`;
+      card.className = "review-item";
 
       const statusClass = isUnanswered ? "status-unanswered" : isCorrect ? "status-correct" : "status-incorrect";
-      const statusText = isUnanswered ? "Unanswered (0/2)" : isCorrect ? "Correct (+2)" : "Incorrect (0/2)";
+      const statusText = isUnanswered ? "Skipped · 0/2" : isCorrect ? "Correct · +2" : "Incorrect · 0/2";
 
       const optionsHtml = item.options
         .map((opt, idx) => {
@@ -546,18 +591,18 @@
           let tag = "";
           if (idx === item.correctIndex) {
             cls += " opt-correct";
-            tag = " ✓ Correct Answer";
+            tag = " ✓";
           } else if (idx === item.selectedIndex && idx !== item.correctIndex) {
             cls += " opt-wrong";
-            tag = " ✕ Your Answer";
+            tag = " ✕";
           }
-          return `<div class="${cls}"><strong>${LETTERS[idx]}.</strong> <span>${escapeHtml(opt)}${tag ? ` <em>${tag}</em>` : ""}</span></div>`;
+          return `<div class="${cls}"><strong>${LETTERS[idx]}.</strong> <span>${escapeHtml(opt)}${tag}</span></div>`;
         })
         .join("");
 
       card.innerHTML = `
         <div class="review-item-head">
-          <span class="review-qnum">Question ${num}${item.flagged ? " · ⚑ Flagged" : ""}</span>
+          <span class="review-qnum">Question ${num}${item.flagged ? " · Flagged" : ""}</span>
           <span class="review-status ${statusClass}">${statusText}</span>
         </div>
         <p class="review-qtext">${escapeHtml(item.question)}</p>
@@ -575,13 +620,13 @@
     return div.innerHTML;
   }
 
-  // ==================== Start Screen Checks ====================
+  // ==================== Start Screen ====================
   function refreshResumeBanner() {
     const saved = loadSavedState();
     if (saved) {
       const answered = saved.items.filter((i) => i.selectedIndex !== null).length;
-      const modeName = saved.mode === "practice" ? "Practice Mode" : "Exam Simulation";
-      el.resumeSummary.textContent = `${modeName} · ${answered} of ${saved.items.length} questions answered.`;
+      const modeName = saved.mode === "practice" ? "Study Practice" : "Exam Simulation";
+      el.resumeSummary.textContent = `${modeName} · ${answered} of ${saved.items.length} answered`;
       el.resumeBanner.classList.remove("hidden");
     } else {
       el.resumeBanner.classList.add("hidden");
@@ -601,12 +646,13 @@
   function bindEvents() {
     el.btnThemeToggle.addEventListener("click", toggleTheme);
 
-    // Mode selection cards
-    el.modeCards.forEach((card) => {
-      card.addEventListener("click", () => {
-        el.modeCards.forEach((c) => c.classList.remove("selected"));
-        card.classList.add("selected");
-        const mode = card.dataset.mode;
+    // Segmented mode selector
+    el.segments.forEach((seg) => {
+      seg.addEventListener("click", () => {
+        el.segments.forEach((s) => s.classList.remove("selected"));
+        seg.classList.add("selected");
+        const mode = seg.dataset.mode;
+        el.modeCaption.textContent = MODE_CAPTIONS[mode];
         if (mode === "practice") {
           el.durationSelect.value = "0";
         } else if (el.durationSelect.value === "0") {
@@ -615,7 +661,6 @@
       });
     });
 
-    // Start new exam
     el.btnStartExam.addEventListener("click", () => {
       const mode = document.querySelector('input[name="examMode"]:checked').value;
       const durationMinutes = parseInt(el.durationSelect.value, 10) || 0;
@@ -626,12 +671,9 @@
       beginSession(buildSession({ mode, durationMinutes, shuffleQuestions, shuffleOptions }));
     });
 
-    // Resume saved exam
     el.btnResumeExam.addEventListener("click", () => {
       const saved = loadSavedState();
-      if (saved) {
-        beginSession(saved);
-      }
+      if (saved) beginSession(saved);
     });
 
     el.btnDiscardSaved.addEventListener("click", () => {
@@ -639,9 +681,11 @@
       refreshResumeBanner();
     });
 
-    // Exam controls
     el.btnToggleCaseStudy.addEventListener("click", () => {
       el.caseStudyDrawer.classList.toggle("hidden");
+      if (!el.caseStudyDrawer.classList.contains("hidden")) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     });
 
     el.btnCloseCaseStudy.addEventListener("click", () => {
@@ -651,24 +695,14 @@
     el.btnFlagQuestion.addEventListener("click", toggleFlag);
     el.btnClearSelection.addEventListener("click", clearSelection);
 
-    el.btnPrev.addEventListener("click", () => {
-      if (state && state.currentIndex > 0) {
-        state.currentIndex -= 1;
-        saveState();
-        renderExamQuestion();
-      }
-    });
+    el.btnPrev.addEventListener("click", goPrev);
+    el.btnNext.addEventListener("click", goNextOrSubmit);
+    el.btnMobilePrev.addEventListener("click", goPrev);
+    el.btnMobileNext.addEventListener("click", goNextOrSubmit);
 
-    el.btnNext.addEventListener("click", () => {
-      if (!state) return;
-      if (state.currentIndex < state.items.length - 1) {
-        state.currentIndex += 1;
-        saveState();
-        renderExamQuestion();
-      } else {
-        openSubmitModal();
-      }
-    });
+    el.btnMobileNavToggle.addEventListener("click", openNavSheet);
+    el.btnCloseNavSheet.addEventListener("click", closeNavSheet);
+    el.navSheetBackdrop.addEventListener("click", closeNavSheet);
 
     el.btnOpenSubmitModal.addEventListener("click", openSubmitModal);
     el.btnSidebarSubmit.addEventListener("click", openSubmitModal);
@@ -679,10 +713,6 @@
       if (e.target === el.submitModal) closeSubmitModal();
     });
 
-    el.btnMobileNavToggle.addEventListener("click", () => {
-      el.navigatorPanel.classList.toggle("mobile-open");
-    });
-
     el.btnBackToStart.addEventListener("click", () => {
       stopTimer();
       saveState();
@@ -690,7 +720,6 @@
       showView("start");
     });
 
-    // Results actions
     el.btnPrintResults.addEventListener("click", () => window.print());
 
     el.btnRetakeFull.addEventListener("click", () => {
@@ -724,13 +753,15 @@
       renderReviewList();
     });
 
-    // Keyboard shortcuts during exam
+    // Keyboard shortcuts
     document.addEventListener("keydown", (e) => {
-      if (!state || state.submitted || el.examView.classList.contains("hidden")) return;
-      if (!el.submitModal.classList.contains("hidden")) {
-        if (e.key === "Escape") closeSubmitModal();
+      if (e.key === "Escape") {
+        if (!el.submitModal.classList.contains("hidden")) closeSubmitModal();
+        if (el.navigatorPanel.classList.contains("mobile-open")) closeNavSheet();
         return;
       }
+      if (!state || state.submitted || el.examView.classList.contains("hidden")) return;
+      if (!el.submitModal.classList.contains("hidden")) return;
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
 
       const key = e.key.toLowerCase();
@@ -739,17 +770,9 @@
       else if (key === "c" || key === "3") selectOption(2);
       else if (key === "d" || key === "4") selectOption(3);
       else if (e.key === "ArrowRight") {
-        if (state.currentIndex < state.items.length - 1) {
-          state.currentIndex += 1;
-          saveState();
-          renderExamQuestion();
-        }
+        if (state.currentIndex < state.items.length - 1) goNextOrSubmit();
       } else if (e.key === "ArrowLeft") {
-        if (state.currentIndex > 0) {
-          state.currentIndex -= 1;
-          saveState();
-          renderExamQuestion();
-        }
+        goPrev();
       } else if (key === "f") {
         toggleFlag();
       } else if (key === "s") {
