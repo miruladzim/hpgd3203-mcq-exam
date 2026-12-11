@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HPGD3203 Final Examination — Interactive MCQ Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">HPGD3203</span>
+        <div class="brand-text">
+          <span class="brand-title">Emerging Technologies in Teaching &amp; Learning</span>
+          <span class="brand-sub">Open University Malaysia · Final Examination</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="exam-hud hidden" id="examHud">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnToggleCaseStudy" title="Toggle Case Study (S)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>Case Study</span>
+          </button>
+
+          <div class="timer-pill" id="timerPill" title="Remaining Time">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="timerDisplay">60:00</span>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-sm" id="btnOpenSubmitModal">
+            Submit Exam
+          </button>
+        </div>
+
+        <button type="button" class="icon-btn" id="btnThemeToggle" aria-label="Toggle dark mode" title="Toggle Light / Dark Mode">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="progress-bar-track hidden" id="topProgressTrack">
+      <div class="progress-bar-fill" id="topProgressFill" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: START SCREEN ==================== -->
+    <section id="startView" class="view">
+      <div class="hero-card">
+        <div class="hero-eyebrow">Open University Malaysia · Information Technology</div>
+        <h1 class="hero-title">HPGD3203 Emerging Technologies in Teaching and Learning</h1>
+        <p class="hero-subtitle">Final Examination — Interactive Multiple Choice Practice &amp; Assessment</p>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="stat-value">40</span>
+            <span class="stat-label">Questions</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value">80</span>
+            <span class="stat-label">Total Marks</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value">2</span>
+            <span class="stat-label">Marks / Question</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value">1</span>
+            <span class="stat-label">Case Study</span>
+          </div>
+        </div>
+
+        <!-- Resume Session Banner -->
+        <div class="resume-banner hidden" id="resumeBanner">
+          <div class="resume-info">
+            <strong>Saved exam session found</strong>
+            <span id="resumeSummary">You have answered 0 of 40 questions.</span>
+          </div>
+          <div class="resume-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnResumeExam">Resume Session</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnDiscardSaved">Discard</button>
+          </div>
+        </div>
+
+        <!-- Mode & Settings -->
+        <div class="config-grid">
+          <div class="config-section">
+            <h2 class="config-heading">Select Mode</h2>
+            <div class="mode-cards">
+              <label class="mode-card selected" data-mode="exam">
+                <input type="radio" name="examMode" value="exam" checked />
+                <div class="mode-card-header">
+                  <span class="mode-title">Exam Simulation</span>
+                  <span class="mode-tag">Timed</span>
+                </div>
+                <p class="mode-desc">Real exam conditions. Answers and explanations are revealed only after you submit.</p>
+              </label>
+
+              <label class="mode-card" data-mode="practice">
+                <input type="radio" name="examMode" value="practice" />
+                <div class="mode-card-header">
+                  <span class="mode-title">Study / Practice Mode</span>
+                  <span class="mode-tag mode-tag-alt">Instant Feedback</span>
+                </div>
+                <p class="mode-desc">Check each answer immediately with detailed explanations as you go.</p>
+              </label>
+            </div>
+          </div>
+
+          <div class="config-section">
+            <h2 class="config-heading">Exam Options</h2>
+            <div class="options-panel">
+              <div class="option-row" id="timerConfigRow">
+                <label for="durationSelect" class="option-label">Time Limit</label>
+                <select id="durationSelect" class="select-input">
+                  <option value="45">45 Minutes</option>
+                  <option value="60" selected>60 Minutes (Standard)</option>
+                  <option value="90">90 Minutes</option>
+                  <option value="0">Untimed</option>
+                </select>
+              </div>
+
+              <label class="toggle-row">
+                <span>
+                  <span class="option-label">Shuffle Question Order</span>
+                  <span class="option-hint">Randomize questions 1–40</span>
+                </span>
+                <input type="checkbox" id="chkShuffleQuestions" class="switch-input" />
+              </label>
+
+              <label class="toggle-row">
+                <span>
+                  <span class="option-label">Shuffle Answer Choices</span>
+                  <span class="option-hint">Randomize options A–D per question</span>
+                </span>
+                <input type="checkbox" id="chkShuffleOptions" class="switch-input" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Case Study Preview -->
+        <details class="case-study-preview" open>
+          <summary>
+            <span>Case Study: Science Instruction at SK Taman Cahaya</span>
+            <span class="summary-hint">Referenced by exam questions</span>
+          </summary>
+          <div class="case-study-body" id="startCaseStudyBody"></div>
+        </details>
+
+        <div class="start-footer">
+          <button type="button" class="btn btn-primary btn-lg" id="btnStartExam">
+            Start Examination
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+          <p class="shortcut-hint">Keyboard shortcuts during exam: <kbd>A</kbd>–<kbd>D</kbd> select answer · <kbd>←</kbd> <kbd>→</kbd> navigate · <kbd>F</kbd> flag · <kbd>S</kbd> case study</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: EXAM WORKSPACE ==================== -->
+    <section id="examView" class="view hidden">
+      <!-- Collapsible Case Study Drawer -->
+      <div class="case-study-drawer hidden" id="caseStudyDrawer">
+        <div class="case-study-drawer-header">
+          <div class="drawer-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <strong>Case Study: Science Instruction at SK Taman Cahaya</strong>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs" id="btnCloseCaseStudy">Hide</button>
+        </div>
+        <div class="case-study-body" id="examCaseStudyBody"></div>
+      </div>
+
+      <div class="exam-layout">
+        <!-- Main Question Area -->
+        <div class="question-column">
+          <div class="question-card">
+            <div class="question-meta">
+              <div class="question-meta-left">
+                <span class="q-counter" id="qCounter">Question 1 of 40</span>
+                <span class="q-marks">2 Marks</span>
+                <span class="q-mode-pill" id="qModePill">Exam Mode</span>
+              </div>
+              <div class="question-meta-right">
+                <button type="button" class="btn btn-ghost btn-sm flag-btn" id="btnFlagQuestion" title="Flag for review (F)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>
+                  <span id="flagBtnText">Flag</span>
+                </button>
+              </div>
+            </div>
+
+            <h2 class="question-text" id="questionText"></h2>
+
+            <div class="options-list" id="optionsList" role="radiogroup" aria-label="Answer choices"></div>
+
+            <!-- Instant Feedback Box (Practice Mode Only) -->
+            <div class="feedback-box hidden" id="practiceFeedback">
+              <div class="feedback-header" id="feedbackHeader"></div>
+              <p class="feedback-explanation" id="feedbackExplanation"></p>
+            </div>
+
+            <div class="question-footer">
+              <div class="question-footer-left">
+                <button type="button" class="btn btn-ghost btn-sm" id="btnClearSelection">Clear Choice</button>
+              </div>
+              <div class="question-footer-right">
+                <button type="button" class="btn btn-secondary" id="btnPrev">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                  Previous
+                </button>
+                <button type="button" class="btn btn-primary" id="btnNext">
+                  Next
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Navigator Toggle -->
+          <button type="button" class="btn btn-secondary mobile-nav-toggle" id="btnMobileNavToggle">
+            Question Navigator (<span id="mobileAnsweredCount">0/40</span> answered)
+          </button>
+        </div>
+
+        <!-- Sidebar Navigator -->
+        <aside class="navigator-column" id="navigatorPanel">
+          <div class="navigator-card">
+            <div class="navigator-header">
+              <h3>Question Navigator</h3>
+              <span class="nav-count" id="navAnsweredSummary">0 / 40</span>
+            </div>
+
+            <div class="navigator-grid" id="navigatorGrid"></div>
+
+            <div class="navigator-legend">
+              <div class="legend-item"><span class="legend-dot dot-current"></span> Current</div>
+              <div class="legend-item"><span class="legend-dot dot-answered"></span> Answered</div>
+              <div class="legend-item"><span class="legend-dot dot-flagged"></span> Flagged</div>
+              <div class="legend-item"><span class="legend-dot dot-unanswered"></span> Unanswered</div>
+            </div>
+
+            <div class="navigator-footer">
+              <button type="button" class="btn btn-primary btn-block" id="btnSidebarSubmit">
+                Finish &amp; Submit Exam
+              </button>
+              <button type="button" class="btn btn-ghost btn-block btn-sm" id="btnBackToStart">
+                Exit to Start Screen
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: RESULTS SCREEN ==================== -->
+    <section id="resultsView" class="view hidden">
+      <div class="results-summary-card">
+        <div class="results-header">
+          <div>
+            <span class="results-badge" id="resultsStatusBadge">Completed</span>
+            <h1 class="results-title">Examination Results</h1>
+            <p class="results-subtitle" id="resultsSubtitle">HPGD3203 Emerging Technologies in Teaching and Learning</p>
+          </div>
+          <div class="results-actions no-print">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnPrintResults">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+              Print
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="btnRetryIncorrect">
+              Retry Incorrect
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRetakeFull">
+              Retake Exam
+            </button>
+          </div>
+        </div>
+
+        <div class="score-overview">
+          <div class="score-ring-wrap">
+            <svg class="score-ring" viewBox="0 0 120 120">
+              <circle class="score-ring-bg" cx="60" cy="60" r="52" />
+              <circle class="score-ring-fill" id="scoreRingFill" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="score-ring-label">
+              <span class="score-pct" id="resPercent">0%</span>
+              <span class="score-grade" id="resGrade">Grade -</span>
+            </div>
+          </div>
+
+          <div class="score-metrics">
+            <div class="metric-card">
+              <span class="metric-label">Total Marks</span>
+              <span class="metric-value" id="resMarks">0 / 80</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Correct</span>
+              <span class="metric-value text-success" id="resCorrect">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Incorrect</span>
+              <span class="metric-value text-danger" id="resIncorrect">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Unanswered</span>
+              <span class="metric-value text-muted" id="resUnanswered">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Time Taken</span>
+              <span class="metric-value" id="resTime">00:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review Filter Bar -->
+      <div class="review-section">
+        <div class="review-toolbar no-print">
+          <h2>Answer Review &amp; Explanations</h2>
+          <div class="filter-tabs" id="reviewFilterTabs">
+            <button type="button" class="filter-tab active" data-filter="all">All (<span id="countAll">40</span>)</button>
+            <button type="button" class="filter-tab" data-filter="incorrect">Incorrect (<span id="countIncorrect">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="correct">Correct (<span id="countCorrect">0</span>)</button>
+            <button type="button" class="filter-tab" data-filter="flagged">Flagged (<span id="countFlagged">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="review-list" id="reviewList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Submit Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="submitModal" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
+    <div class="modal-card">
+      <h3 id="submitModalTitle">Submit Examination?</h3>
+      <p class="modal-body" id="submitModalBody">Are you ready to submit your answers and view your final score?</p>
+      <div class="modal-stats" id="submitModalStats"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btnCancelSubmit">Keep Reviewing</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmSubmit">Submit Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
